@@ -1,6 +1,6 @@
 {
   "name": "@octagramlabs/themeboard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "See every page of a Shopify theme at once, live, on a pan and zoom canvas. Wraps shopify theme dev.",
   "author": "Shreyas Kothakonda",
   "homepage": "https://github.com/shreyaskothakonda/themeboard#readme",
