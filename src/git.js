@@ -83,18 +83,3 @@ export async function gitCommit(themeDir, { files, message }) {
   await run(themeDir, ['commit', '-m', msg, '--', ...files])
   return gitStatus(themeDir)
 }
-
-export async function gitPush(themeDir) {
-  try {
-    await run(themeDir, ['push'])
-  } catch (err) {
-    if (!/no upstream branch|--set-upstream/.test(err.message)) throw err
-    await run(themeDir, ['push', '--set-upstream', 'origin', 'HEAD'])
-  }
-  return gitStatus(themeDir)
-}
-
-export async function gitPull(themeDir) {
-  await run(themeDir, ['pull', '--ff-only'])
-  return gitStatus(themeDir)
-}

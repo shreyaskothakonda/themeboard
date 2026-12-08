@@ -197,11 +197,11 @@ async function serveViewer(pathname, res) {
   }
 }
 
-export async function startCanvas({ target, port, themeDir, readOnly = false }) {
+export async function startCanvas({ target, port, themeDir, edit = false }) {
   const proxy = makeProxy(target)
   const fetchText = (p) => fetchFrom(target, p)
   const fetchStatus = (p) => statusFrom(target, p)
-  const api = createApi({ themeDir, readOnly })
+  const api = createApi({ themeDir, edit })
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost')
@@ -211,7 +211,7 @@ export async function startCanvas({ target, port, themeDir, readOnly = false }) 
       try {
         const { frames, skipped } = await discoverFrames({ themeDir, fetchText, fetchStatus })
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
-        res.end(JSON.stringify({ theme: path.basename(path.resolve(themeDir)), target, frames, skipped, edit: !readOnly }))
+        res.end(JSON.stringify({ theme: path.basename(path.resolve(themeDir)), target, frames, skipped, edit }))
       } catch (err) {
         res.writeHead(500, { 'content-type': 'application/json' })
         res.end(JSON.stringify({ error: err.message }))

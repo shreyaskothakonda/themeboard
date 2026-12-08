@@ -86,9 +86,15 @@ test('config can hide templates and add custom frames', () => {
   const handles = { products: ['p'], collections: [], pages: [], blogs: [], articles: [] }
   const { frames, skipped } = buildFrames(['index', 'product'], handles, {
     exclude: ['product'],
-    frames: [{ label: 'Gift card', path: '/products/gift', group: 'Shop' }],
+    frames: [
+      { label: 'Gift card', path: '/products/gift', group: 'Shop' },
+      { label: 'Other site', path: '//example.com/x' },
+      { label: 'Absolute', path: 'https://example.com' },
+      { label: 'Backslash', path: '/\\example.com' },
+      { label: 'Relative', path: 'products/gift' },
+    ],
   })
-  assert.deepEqual(frames.map((f) => f.label).sort(), ['Gift card', 'Home'])
+  assert.deepEqual(frames.map((f) => f.label).sort(), ['Gift card', 'Home'], 'only paths on the dev server are framed')
   assert.equal(skipped[0].reason, 'Hidden in themeboard.json')
 })
 
@@ -114,6 +120,8 @@ test('parseArgs', () => {
   assert.equal(o.open, true)
   assert.deepEqual(o.passthrough, ['--theme', '12'])
   assert.equal(o.target, 'http://127.0.0.1:9292')
+  assert.equal(o.edit, false, 'editing is opt-in')
+  assert.equal(parseArgs(['--edit']).edit, true)
   assert.equal(parseArgs(['--dev-port', '9500']).target, 'http://127.0.0.1:9500')
   assert.throws(() => parseArgs(['--nope']), /Unknown option/)
   assert.throws(() => parseArgs(['--port']), /needs a value/)

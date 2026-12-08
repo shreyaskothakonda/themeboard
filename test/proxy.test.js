@@ -60,7 +60,7 @@ before(async () => {
   await writeFile(path.join(themeDir, 'templates', 'index.json'), JSON.stringify({ sections: { hero: { type: 'hero', settings: { heading: 'Hi' } } }, order: ['hero'] }, null, 2) + '\n')
   await mkdir(path.join(themeDir, 'sections'))
   await writeFile(path.join(themeDir, 'sections', 'hero.liquid'), '{% schema %}{"name":"Hero","settings":[{"type":"text","id":"heading","label":"Heading"}]}{% endschema %}')
-  canvas = await startCanvas({ target, port: 19300, themeDir })
+  canvas = await startCanvas({ target, port: 19300, themeDir, edit: true })
 })
 
 after(async () => {
@@ -170,12 +170,23 @@ test('writes need the canvas header and refuse other origins and hosts', async (
   assert.match(await readFile(path.join(themeDir, 'templates/index.json'), 'utf8'), /"Hi"/)
 })
 
-test('read-only mode refuses every write', async () => {
-  const ro = await startCanvas({ target: 'http://127.0.0.1:1', port: 19500, themeDir, readOnly: true })
+test('without --edit the whole API is off, reads included', async () => {
+  const off = await startCanvas({ target: 'http://127.0.0.1:1', port: 19500, themeDir })
   const headers = { 'content-type': 'application/json', 'x-themeboard': '1' }
-  for (const [route, body] of [['edit', heroEdit('x')], ['undo', {}], ['git/commit', { files: ['a'], message: 'm' }], ['git/push', {}], ['git/pull', {}]]) {
-    const res = await fetch(`http://127.0.0.1:${ro.port}/__canvas/api/${route}`, { method: 'POST', headers, body: JSON.stringify(body) })
+  for (const [route, body] of [['edit', heroEdit('x')], ['undo', {}], ['git/commit', { files: ['a'], message: 'm' }]]) {
+    const res = await fetch(`http://127.0.0.1:${off.port}/__canvas/api/${route}`, { method: 'POST', headers, body: JSON.stringify(body) })
     assert.equal(res.status, 403, route)
   }
-  await new Promise((r) => ro.server.close(r))
+  for (const route of ['theme-settings', 'git/status', 'git/diff?file=templates/index.json']) {
+    assert.equal((await fetch(`http://127.0.0.1:${off.port}/__canvas/api/${route}`)).status, 403, route)
+  }
+  await new Promise((r) => off.server.close(r))
+})
+
+test('the browser cannot push or pull', async () => {
+  const headers = { 'content-type': 'application/json', 'x-themeboard': '1' }
+  for (const route of ['git/push', 'git/pull']) {
+    const res = await fetch(`http://127.0.0.1:${canvas.port}/__canvas/api/${route}`, { method: 'POST', headers, body: '{}' })
+    assert.equal(res.status, 404, route)
+  }
 })

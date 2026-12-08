@@ -58,11 +58,12 @@ if (opts.dev) {
 }
 
 try {
-  const { url } = await startCanvas({ target: opts.target, port: opts.port, themeDir, readOnly: opts.readOnly })
+  const { url } = await startCanvas({ target: opts.target, port: opts.port, themeDir, edit: opts.edit })
   say(`\nthemeboard ${pkg.version}`)
   say(`  Canvas   ${url}`)
   say(`  Theme    ${themeDir}`)
-  say(`  Source   ${opts.target}\n`)
+  say(`  Source   ${opts.target}`)
+  say(opts.edit ? '  Editing  on: any script on the store pages could also edit theme files\n' : '  Editing  off (start with --edit to turn it on)\n')
   if (opts.open) {
     const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open'
     const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url]

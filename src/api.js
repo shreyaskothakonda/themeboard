@@ -1,5 +1,5 @@
 import { applyEdit, describeSection, describeThemeSettings, undoDepth, undoEdit, EditError } from './editor.js'
-import { gitCommit, gitDiff, gitPull, gitPush, gitStatus, GitError } from './git.js'
+import { gitCommit, gitDiff, gitStatus, GitError } from './git.js'
 
 const MOUNT = '/__canvas/api/'
 const LOCAL_HOST = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/
@@ -40,9 +40,10 @@ function readBody(req, limit = 64 * 1024) {
 }
 
 /**
- * Only the canvas page itself may call these routes. A web page on another
- * origin cannot send the custom header without a preflight we never answer, and
- * the Host check stops DNS rebinding from reaching the theme folder.
+ * The custom header and Origin check stop other web sites, and the Host check
+ * stops DNS rebinding. They do not stop scripts on the store pages in the
+ * frames, which share this origin: that is why the API is off unless the user
+ * starts with --edit, and why nothing here can push to a git remote.
  */
 function guard(req) {
   if (!LOCAL_HOST.test(req.headers.host || '')) throw new HttpError('Unexpected host', 403)
@@ -53,7 +54,7 @@ function guard(req) {
   }
 }
 
-export function createApi({ themeDir, readOnly }) {
+export function createApi({ themeDir, edit = false }) {
   const touched = new Set()
 
   const routes = {
@@ -65,31 +66,20 @@ export function createApi({ themeDir, readOnly }) {
     },
     'GET theme-settings': () => describeThemeSettings(themeDir),
     'POST edit': async (url, body) => {
-      if (readOnly) throw new HttpError('themeboard is running read-only', 403)
       const result = await applyEdit(themeDir, body)
       if (result.changed) touched.add(result.file)
       return { ...result, undoDepth: undoDepth() }
     },
     'POST undo': async () => {
-      if (readOnly) throw new HttpError('themeboard is running read-only', 403)
       const result = await undoEdit(themeDir)
       return { ...result, undoDepth: undoDepth() }
     },
     'GET git/status': async () => ({ ...(await gitStatus(themeDir)), touched: [...touched] }),
     'GET git/diff': (url) => gitDiff(themeDir, url.searchParams.get('file')).then((diff) => ({ diff })),
     'POST git/commit': async (url, body) => {
-      if (readOnly) throw new HttpError('themeboard is running read-only', 403)
       const status = await gitCommit(themeDir, body)
       for (const f of body.files) touched.delete(f)
       return { ...status, touched: [...touched] }
-    },
-    'POST git/push': async () => {
-      if (readOnly) throw new HttpError('themeboard is running read-only', 403)
-      return { ...(await gitPush(themeDir)), touched: [...touched] }
-    },
-    'POST git/pull': async () => {
-      if (readOnly) throw new HttpError('themeboard is running read-only', 403)
-      return { ...(await gitPull(themeDir)), touched: [...touched] }
     },
   }
 
@@ -100,6 +90,7 @@ export function createApi({ themeDir, readOnly }) {
     if (name === 'frames') return false
     try {
       guard(req)
+      if (!edit) throw new HttpError('Editing is off. Start themeboard with --edit to turn it on.', 403)
       const route = routes[`${req.method} ${name}`]
       if (!route) throw new HttpError('Unknown route', 404)
       const body = req.method === 'POST' ? await readBody(req) : undefined

@@ -14,13 +14,14 @@ Options
   --port <n>         Port for the canvas (default 9300)
   --dir <path>       Theme folder (default: current folder)
   --open             Open the canvas in your browser
-  --read-only        Turn off editing and git, view only
+  --edit             Turn on visual editing and git commits (see Security in the README)
   -v, --version      Print the version
   -h, --help         Show this help
 
 Examples
   themeboard                         Show a dev server you already started
   themeboard --store my-shop.myshopify.com --open
+  themeboard --edit                  Edit section settings from the canvas
   themeboard --dev -- --theme 1234   Pass extra options to shopify theme dev
 
 Add a themeboard.json to the theme folder to add or hide frames:
@@ -36,7 +37,7 @@ export function parseArgs(argv) {
     store: null,
     dev: false,
     open: false,
-    readOnly: false,
+    edit: false,
     help: false,
     version: false,
     passthrough: [],
@@ -70,8 +71,8 @@ export function parseArgs(argv) {
       case '--open':
         opts.open = true
         break
-      case '--read-only':
-        opts.readOnly = true
+      case '--edit':
+        opts.edit = true
         break
       case '--dev':
         opts.dev = true

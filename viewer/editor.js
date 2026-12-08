@@ -429,20 +429,14 @@ export function createEditor(ctx) {
   }
   const refreshGitSoon = debounce(refreshGit, 800)
 
-  const freshSync = () => ({ diffFile: null, diff: '', picked: null, message: '', busy: false, error: '', confirmPush: false, note: '' })
+  const freshSync = () => ({ diffFile: null, diff: '', picked: null, message: '', busy: false, error: '', note: '' })
   let syncUi = freshSync()
 
   async function openSync() {
     await refreshGit()
     syncUi = freshSync()
     renderSync()
-    const dialog = await openDialog('sync')
-    if (!dialog.dataset.wired) {
-      dialog.dataset.wired = '1'
-      dialog.addEventListener('openchange', (e) => {
-        if (!e.detail.value) syncUi.confirmPush = false
-      })
-    }
+    await openDialog('sync')
   }
 
   async function runGit(label, route, body) {
@@ -455,7 +449,6 @@ export function createEditor(ctx) {
       syncUi.picked = null
       syncUi.message = ''
       syncUi.diffFile = null
-      syncUi.confirmPush = false
     } catch (err) {
       syncUi.error = err.message
     }
@@ -530,19 +523,10 @@ export function createEditor(ctx) {
     message.value = syncUi.message
     message.addEventListener('input', () => (syncUi.message = message.value))
 
-    const pushLabel = syncUi.confirmPush ? `Confirm push to ${g.upstream || 'origin'}` : g.ahead ? `Push ${g.ahead} commit${g.ahead === 1 ? '' : 's'}` : 'Push'
-    const push = button(
-      pushLabel,
-      () => {
-        if (!syncUi.confirmPush) {
-          syncUi.confirmPush = true
-          return renderSync()
-        }
-        return runGit('Pushed.', 'git/push')
-      },
-      { variant: syncUi.confirmPush ? 'destructive' : undefined, disabled: !g.ahead && Boolean(g.upstream), icon: 'push' },
-    )
-    const pull = button(g.behind ? `Pull ${g.behind}` : 'Pull', () => runGit('Pulled the latest changes.', 'git/pull'), { icon: 'pull' })
+    // Pushing stays in the terminal: scripts on the framed store pages share this origin.
+    const pushHint = g.ahead
+      ? h('p', { class: 'insp__note' }, `${g.ahead} commit${g.ahead === 1 ? '' : 's'} not pushed yet. Push from your terminal: `, h('code', {}, 'git push'))
+      : null
 
     fill(
       syncBody,
@@ -550,7 +534,8 @@ export function createEditor(ctx) {
       list,
       syncUi.diffFile ? h('pre', { class: 'sync__diff', tabindex: '0', 'aria-label': `Diff of ${syncUi.diffFile}` }, syncUi.diff) : null,
       h('ui-field', { class: 'fld' }, h('ui-field-label', {}, 'Commit message'), h('ui-input', {}, message)),
-      h('div', { class: 'dlg__row' }, commit, push, pull, h('span', { class: 'dlg__grow' }), close),
+      h('div', { class: 'dlg__row' }, commit, h('span', { class: 'dlg__grow' }), close),
+      pushHint,
       syncUi.error ? note(syncUi.error, true) : null,
       syncUi.note ? h('p', { class: 'insp__note', role: 'status' }, syncUi.note) : null,
     )

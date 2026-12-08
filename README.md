@@ -51,22 +51,29 @@ Then open the canvas URL it prints (default `http://127.0.0.1:9300/__canvas/`).
 | `--port <n>` | Port for the canvas (default 9300) |
 | `--dir <path>` | Theme folder (default: current folder) |
 | `--open` | Open the canvas in your browser |
+| `--edit` | Turn on visual editing and git commits (off by default, see [Security](#security)) |
 | `-- <args>` | Everything after `--` goes to `shopify theme dev` |
 
 ## Edit visually
 
-Press **E** (or click Edit), then click a section in any frame. An inspector opens with that section's settings, built from the section's own `{% schema %}`, with your theme's labels. Change a value and it is written to the theme file straight away. `shopify theme dev` picks the file up and every frame updates.
+Start with `--edit`:
+
+```bash
+themeboard --edit
+```
+
+Then press **E** (or click Edit) and click a section in any frame. An inspector opens with that section's settings, built from the section's own `{% schema %}`, with your theme's labels. Change a value and it is written to the theme file straight away. `shopify theme dev` picks the file up and every frame updates.
 
 - **Theme** edits global settings in `config/settings_data.json`.
 - **Undo** (Cmd or Ctrl + Z) reverses edits in order, even after later changes to the same file.
-- **Sync** lists changed files, shows diffs, and commits, pushes and pulls with plain git. That is how edits reach GitHub. Pushing asks for a second click.
+- **Sync** lists changed files, shows diffs, and commits the ones you pick with plain git. Push from your terminal with `git push`: the canvas never pushes or pulls.
 - **Open file** jumps to the section's JSON in VS Code.
 
 How it stays safe:
 
 - Edits change only the bytes of the value you touched. Hand formatting, key order and the rest of the file are kept, and each edit is checked before it is saved.
-- The write API accepts only same-machine requests from the canvas page, and only paths inside the theme folder.
-- `--read-only` turns off editing and git entirely.
+- Edits only reach files inside the theme folder, and the API turns away other web sites and other hosts.
+- Without `--edit` the editing API is off entirely.
 
 Not supported yet: adding, removing or reordering sections and blocks, picking images, and sections that are included statically with `{% section %}` (no `shopify-section-` wrapper in the page).
 
@@ -131,7 +138,16 @@ Not emulated: pixel density (images load at the canvas's own density), safe-area
 
 The canvas interface uses [ui-sdk](https://ui-sdk.dev) web components, loaded from `ui-sdk.dev` when the canvas opens, so the canvas needs network access to that site. There is nothing to install.
 
-themeboard writes to your theme only when you edit in the canvas (see below), and never with `--read-only`.
+themeboard writes to your theme only when you edit in the canvas, which needs `--edit`.
+
+## Security
+
+The store pages in the frames are served from the same local address as the canvas, so the canvas can measure them and let you click sections to edit. That also means any script on those pages, including third-party app scripts on your storefront, can do what the canvas does.
+
+- **Without `--edit`** (the default) there is nothing for such a script to reach: the editing and git API is off.
+- **With `--edit`**, a script on a store page could change files inside your theme folder or commit them. It cannot touch files outside the theme folder, and it cannot push: the canvas has no push or pull, so nothing leaves your machine until you run `git push` yourself. Check `git status` or the Sync dialog before you push.
+
+Use `--edit` with themes and storefront apps you trust, and leave it off when you only want to look.
 
 ## Limits
 

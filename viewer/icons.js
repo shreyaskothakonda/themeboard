@@ -20,8 +20,6 @@ const ICONS = {
   diff: '<path d="M12 4v8M8 8h8M8 18h8"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   commit: '<circle cx="12" cy="12" r="3"/><path d="M3 12h6M15 12h6"/>',
-  push: '<path d="M12 19V5M6 11l6-6 6 6"/>',
-  pull: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   keyboard: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
 }
 

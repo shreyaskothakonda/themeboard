@@ -249,7 +249,8 @@ export function buildFrames(templates, handles, config = {}) {
   }
 
   for (const extra of config.frames || []) {
-    if (!extra || typeof extra.path !== 'string') continue
+    // Only paths on the dev server: '//host' or 'https://' would frame another site.
+    if (!extra || typeof extra.path !== 'string' || !/^\/(?![\/\\])/.test(extra.path)) continue
     frames.push({
       id: extra.id || `custom:${extra.path}`,
       template: extra.template || 'custom',
