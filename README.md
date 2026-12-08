@@ -6,7 +6,13 @@ It wraps `shopify theme dev`. Save a file and every frame updates.
 
 ```bash
 cd my-theme
-npx themeboard --store my-shop.myshopify.com --open
+npx @octagramlabs/themeboard --store my-shop.myshopify.com --open
+```
+
+Or install it once and use the `themeboard` command:
+
+```bash
+npm install -g @octagramlabs/themeboard
 ```
 
 ## What you get

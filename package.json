@@ -1,5 +1,5 @@
 {
-  "name": "themeboard",
+  "name": "@octagramlabs/themeboard",
   "version": "0.1.0",
   "description": "See every page of a Shopify theme at once, live, on a pan and zoom canvas. Wraps shopify theme dev.",
   "author": "Shreyas Kothakonda",
@@ -37,5 +37,8 @@
     "canvas",
     "responsive"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
 }
