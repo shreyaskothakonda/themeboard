@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Themeboard</title>
+  <script type="module" src="https://ui-sdk.dev/web.js"></script>
+  <link rel="stylesheet" href="https://ui-sdk.dev/web.css" />
+  <link rel="stylesheet" href="canvas.css">
+</head>
+<body>
+  <div id="viewport" class="viewport" tabindex="0" aria-label="Page canvas. Scroll to pan, hold Control and scroll to zoom.">
+    <div id="world" class="world"></div>
+  </div>
+
+  <header class="brand">
+    <ui-toggle id="panelToggle" default-pressed>
+      <button data-tip="Page list" data-keys="P" aria-label="Page list" aria-controls="panel">
+        <svg data-icon="panel"></svg>
+      </button>
+    </ui-toggle>
+    <span class="brand__name">Themeboard</span>
+    <span id="themeName" class="brand__theme"></span>
+    <span id="live" class="live" data-state="connecting" role="status">Connecting</span>
+  </header>
+
+  <nav id="panel" class="panel" aria-label="Pages"></nav>
+
+  <ui-toolbar class="toolbar" aria-label="Canvas controls">
+    <ui-toggle-group id="devices" multiple aria-label="Breakpoints" default-value="desktop">
+      <ui-toggle value="desktop"><button data-tip="Show desktop" data-keys="1" aria-label="Desktop"><svg data-icon="desktop"></svg></button></ui-toggle>
+      <ui-toggle value="tablet"><button data-tip="Show tablet" data-keys="2" aria-label="Tablet"><svg data-icon="tablet"></svg></button></ui-toggle>
+      <ui-toggle value="mobile"><button data-tip="Show mobile" data-keys="3" aria-label="Mobile"><svg data-icon="mobile"></svg></button></ui-toggle>
+    </ui-toggle-group>
+    <ui-toolbar-separator data-edit hidden></ui-toolbar-separator>
+    <ui-toggle id="editToggle" data-edit hidden><button data-tip="Click sections to edit them" data-keys="E"><svg data-icon="edit"></svg>Edit</button></ui-toggle>
+    <ui-toolbar-button id="themeBtn" data-edit hidden><button data-tip="Theme settings such as colours and fonts"><svg data-icon="sliders"></svg>Theme</button></ui-toolbar-button>
+    <ui-toolbar-separator></ui-toolbar-separator>
+    <ui-toolbar-group aria-label="Zoom">
+      <ui-toolbar-button id="zoomOut"><button data-tip="Zoom out" data-keys="-" aria-label="Zoom out"><svg data-icon="minus"></svg></button></ui-toolbar-button>
+      <output id="zoomLabel" class="zoom" aria-live="off">100%</output>
+      <ui-toolbar-button id="zoomIn"><button data-tip="Zoom in" data-keys="+" aria-label="Zoom in"><svg data-icon="plus"></svg></button></ui-toolbar-button>
+      <ui-toolbar-button id="fit"><button data-tip="Fit everything" data-keys="F" aria-label="Fit everything"><svg data-icon="fit"></svg></button></ui-toolbar-button>
+      <ui-toolbar-button id="actual"><button data-tip="Zoom to 100%" data-keys="⇧0">100%</button></ui-toolbar-button>
+    </ui-toolbar-group>
+    <ui-toolbar-separator></ui-toolbar-separator>
+    <ui-toolbar-button id="reload"><button data-tip="Reload every frame" data-keys="R" aria-label="Reload every frame"><svg data-icon="reload"></svg></button></ui-toolbar-button>
+    <ui-toolbar-button id="syncBtn" data-edit hidden><button data-tip="Commit, push and pull with git"><svg data-icon="branch"></svg>Sync <span id="syncBadge" class="badge"></span></button></ui-toolbar-button>
+    <ui-toolbar-button id="helpBtn"><button data-tip="Keyboard shortcuts" data-keys="?" aria-label="Keyboard shortcuts"><svg data-icon="help"></svg></button></ui-toolbar-button>
+  </ui-toolbar>
+
+  <ui-tooltip id="tip">
+    <ui-tooltip-content side="top"><span id="tipText"></span> <kbd id="tipKeys" class="tip__keys"></kbd></ui-tooltip-content>
+  </ui-tooltip>
+
+  <aside id="inspector" class="inspector" hidden aria-label="Inspector"></aside>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <div id="empty" class="empty" hidden></div>
+
+  <ui-dialog id="help">
+    <ui-dialog-backdrop hidden></ui-dialog-backdrop>
+    <ui-dialog-content class="dlg" hidden>
+      <ui-dialog-title><svg data-icon="keyboard"></svg>Moving around</ui-dialog-title>
+      <dl class="keys">
+        <dt>Scroll</dt><dd>Pan the canvas</dd>
+        <dt>Ctrl or Cmd + scroll, or pinch</dt><dd>Zoom at the pointer</dd>
+        <dt>Drag the background</dt><dd>Pan the canvas</dd>
+        <dt>Click a frame</dt><dd>Use that page. Scroll and click inside it</dd>
+        <dt>Esc</dt><dd>Let go of the frame and go back to the canvas</dd>
+        <dt>F or Shift 1</dt><dd>Fit everything</dd>
+        <dt>Shift 2</dt><dd>Zoom to the selected frame</dd>
+        <dt>Shift 0</dt><dd>Zoom to 100%</dd>
+        <dt>1, 2, 3</dt><dd>Show or hide desktop, tablet, mobile</dd>
+        <dt>E</dt><dd>Edit mode: click a section to edit its settings</dd>
+        <dt>Ctrl or Cmd + Z</dt><dd>Undo the last edit (in edit mode)</dd>
+        <dt>R</dt><dd>Reload every frame</dd>
+        <dt>P</dt><dd>Show or hide the page list</dd>
+      </dl>
+      <ui-dialog-description class="dlg__note">Every frame is as tall as its page and follows it as images and fonts load.</ui-dialog-description>
+      <div class="dlg__row">
+        <span class="dlg__grow"></span>
+        <ui-dialog-close><button data-variant="solid">Close</button></ui-dialog-close>
+      </div>
+    </ui-dialog-content>
+  </ui-dialog>
+
+  <ui-dialog id="sync">
+    <ui-dialog-backdrop hidden></ui-dialog-backdrop>
+    <ui-dialog-content class="dlg dlg--wide" hidden>
+      <ui-dialog-title><svg data-icon="branch"></svg>Sync with git</ui-dialog-title>
+      <div id="syncBody"></div>
+    </ui-dialog-content>
+  </ui-dialog>
+
+  <script type="module" src="canvas.js"></script>
+</body>
+</html>
