@@ -195,11 +195,51 @@ export function emulate(rewriteMedia) {
     }
   }).observe(document, { childList: true, subtree: true })
   document.addEventListener('load', (e) => e.target.sheet && sheet(e.target.sheet), true)
-  document.addEventListener('DOMContentLoaded', scan)
+  document.addEventListener('DOMContentLoaded', () => {
+    scan()
+    unroll()
+  })
   window.addEventListener('load', () => {
     scan()
+    unroll()
     setTimeout(sweep, 400)
   })
+
+  // Some themes lock html and body to one screen and scroll an inner wrapper
+  // instead. The frame can only grow with the document, so let that wrapper
+  // and everything above it take the content's full height.
+  let scroller = null
+  function unroll() {
+    if (scroller || !document.body) return
+    const scrolls = (el) => {
+      const cs = getComputedStyle(el)
+      // Drawers and modals are fixed or hidden, never the page itself.
+      if (cs.position === 'fixed' || cs.visibility === 'hidden') return false
+      if (!/auto|scroll/.test(cs.overflowY) || el.scrollHeight <= el.clientHeight + 50) return false
+      const r = el.getBoundingClientRect()
+      return r.height >= env.h * 0.8 && r.width >= env.w * 0.9
+    }
+    const find = (el, depth) => {
+      for (const c of el.children) {
+        if (scrolls(c)) return c
+        if (depth < 3) {
+          const hit = find(c, depth + 1)
+          if (hit) return hit
+        }
+      }
+      return null
+    }
+    scroller = find(document.body, 0)
+    if (!scroller) return
+    scroller.dataset.themeboardScroller = ''
+    for (let el = scroller.parentElement; el && el !== root; el = el.parentElement) el.dataset.themeboardUnclip = ''
+    const style = document.createElement('style')
+    style.dataset.themeboard = ''
+    style.textContent =
+      '[data-themeboard-scroller],[data-themeboard-unclip]{height:auto!important;max-height:none!important;overflow:visible!important}' +
+      'html{overflow:visible!important}'
+    ;(document.head || root).append(style)
+  }
 
   // The frame shows the whole page but never scrolls, so scroll-triggered
   // reveals and lazy loaders would never fire. Walk a pretend scroll position
@@ -211,11 +251,13 @@ export function emulate(rewriteMedia) {
       [window, 'pageYOffset'],
       [root, 'scrollTop'],
       [document.body, 'scrollTop'],
+      [scroller, 'scrollTop'],
     ].filter(([o]) => o)
     const saved = targets.map(([o, k]) => Object.getOwnPropertyDescriptor(o, k))
     const fire = () => {
       window.dispatchEvent(new Event('scroll'))
       document.dispatchEvent(new Event('scroll'))
+      if (scroller) scroller.dispatchEvent(new Event('scroll'))
     }
     const wait = () => new Promise((r) => setTimeout(r, 80))
     try {
