@@ -56,7 +56,7 @@ test('buildFrames maps templates to real URLs and explains what it skips', async
   assert.equal(byTemplate.index, '/')
   assert.equal(byTemplate.product, '/products/red-cake')
   assert.equal(byTemplate['product.gift'], '/products/red-cake?view=gift')
-  assert.equal(byTemplate.collection, '/collections/cakes')
+  assert.equal(byTemplate.collection, '/collections/all')
   assert.equal(byTemplate['page.about'], '/pages/about?view=about')
   assert.equal(byTemplate['page.faq-extra'], '/pages/faq?view=faq-extra')
   assert.equal(byTemplate.cart, '/cart')
@@ -77,7 +77,7 @@ test('default page template is skipped when every page uses a custom template', 
 
 test('templates with no content are skipped, not broken', () => {
   const empty = { products: [], collections: [], pages: [], blogs: [], articles: [] }
-  const { frames, skipped } = buildFrames(['product', 'collection', 'blog', 'article', 'page.about'], empty)
+  const { frames, skipped } = buildFrames(['product', 'collection.featured', 'blog', 'article', 'page.about'], empty)
   assert.equal(frames.length, 0)
   assert.equal(skipped.length, 5)
 })
@@ -160,4 +160,23 @@ test('product and article frames list every product and article as choices', () 
   assert.ok(frames.find((f) => f.template === 'product.gift').choices.every((c) => c.path.endsWith('?view=gift')))
   assert.deepEqual(frames.find((f) => f.template === 'article').choices.map((c) => c.label), ['News / First Post', 'News / Second Post'])
   assert.equal(frames.find((f) => f.template === 'cart').choices, undefined)
+})
+
+test('the default collection shows /collections/all and alternates pick a real collection', () => {
+  const handles = { products: [], collections: ['all', 'cakes', 'cookies'], pages: [], blogs: [], articles: [] }
+  const { frames } = buildFrames(['collection', 'collection.products-listing', 'collection.cookies'], handles)
+  const by = Object.fromEntries(frames.map((f) => [f.template, f]))
+  assert.equal(by.collection.path, '/collections/all')
+  assert.deepEqual(by.collection.choices.map((c) => c.path), ['/collections/all', '/collections/cakes', '/collections/cookies'])
+  assert.equal(by['collection.products-listing'].path, '/collections/cakes?view=products-listing')
+  assert.equal(by['collection.cookies'].path, '/collections/cookies?view=cookies')
+  assert.deepEqual(by['collection.products-listing'].choices.map((c) => c.path), ['/collections/cakes?view=products-listing', '/collections/cookies?view=products-listing'])
+
+  const home = buildFrames(['collection.products-listing'], { ...handles, collections: ['frontpage', 'cakes'] })
+  assert.equal(home.frames[0].path, '/collections/cakes?view=products-listing', 'the built-in home page collection is not the default')
+  assert.equal(buildFrames(['collection.x'], { ...handles, collections: ['frontpage'] }).frames[0].path, '/collections/frontpage?view=x')
+
+  const none = buildFrames(['collection', 'collection.products-listing'], { ...handles, collections: [] })
+  assert.equal(none.frames[0].path, '/collections/all', 'a store with no collections still has /collections/all')
+  assert.deepEqual(none.skipped.map((s) => s.template), ['collection.products-listing'])
 })

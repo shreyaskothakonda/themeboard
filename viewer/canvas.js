@@ -226,7 +226,7 @@ function fillPicker(inst) {
     h(
       'ui-select-content',
       { class: 'frame__picklist' },
-      h('ui-select-input', {}, h('input', { 'aria-label': `Search ${frame.group === 'Content' ? 'articles' : 'products'}`, placeholder: 'Search' })),
+      h('ui-select-input', {}, h('input', { 'aria-label': `Search ${frame.noun || 'pages'}`, placeholder: 'Search' })),
       h('ui-select-empty', {}, 'Nothing matches.'),
       h(
         'ui-select-list',

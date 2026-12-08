@@ -173,15 +173,24 @@ export function buildFrames(templates, handles, config = {}) {
         make('Shop', withView('/collections', suffix))
         break
       case 'collection': {
-        const h = pickBySuffix(handles.collections, suffix)
+        const real = handles.collections.filter((h) => h !== 'all')
+        const choices = choicesFor(real, (x) => `/collections/${x}`, suffix)
+        if (!suffix) {
+          // Every store has /collections/all, so the default template always shows the full catalogue.
+          make('Shop', '/collections/all', { noun: 'collections', choices: [{ path: '/collections/all', label: 'All products' }, ...choices] })
+          break
+        }
+        // frontpage is Shopify's built-in home page collection, rarely what a listing template is for.
+        const shop = real.filter((x) => x !== 'frontpage')
+        const h = pickBySuffix(shop.length ? shop : real, suffix)
         if (!h) skip(name, 'The store has no collections yet')
-        else make('Shop', withView(`/collections/${h}`, suffix))
+        else make('Shop', withView(`/collections/${h}`, suffix), { noun: 'collections', choices })
         break
       }
       case 'product': {
         const h = pickBySuffix(handles.products, suffix)
         if (!h) skip(name, 'The store has no products yet')
-        else make('Shop', withView(`/products/${h}`, suffix), { choices: choicesFor(handles.products, (x) => `/products/${x}`, suffix) })
+        else make('Shop', withView(`/products/${h}`, suffix), { noun: 'products', choices: choicesFor(handles.products, (x) => `/products/${x}`, suffix) })
         break
       }
       case 'cart':
@@ -214,7 +223,7 @@ export function buildFrames(templates, handles, config = {}) {
       case 'article': {
         const h = handles.articles[0]
         if (!h) skip(name, 'The store has no articles yet')
-        else make('Content', withView(`/blogs/${h}`, suffix), { choices: choicesFor(handles.articles, (x) => `/blogs/${x}`, suffix) })
+        else make('Content', withView(`/blogs/${h}`, suffix), { noun: 'articles', choices: choicesFor(handles.articles, (x) => `/blogs/${x}`, suffix) })
         break
       }
       case '404':
