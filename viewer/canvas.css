@@ -145,6 +145,10 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); c
 .panel .path { color: var(--muted); font: 11px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 11ch; }
 .panel .skipped { display: block; padding: 6px 8px; color: var(--muted); font-size: 12px; }
 .panel .skipped small { display: block; opacity: 0.8; }
+.panel__note { margin: 0 8px 6px; color: var(--muted); font-size: 12px; }
+.panel__checks { display: flex; flex-direction: column; }
+.panel__check { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+.panel__check:hover { background: var(--surface-2); }
 
 .toolbar[data-slot='toolbar'] {
   position: fixed; left: 50%; bottom: 16px; translate: -50% 0; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 5px;

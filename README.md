@@ -23,6 +23,7 @@ npm install -g @octagramlabs/themeboard
 - Live updates. CSS changes swap in place without reloading a frame. Anything else reloads the frames, keeping scroll position.
 - Product and article frames have a dropdown in their title bar. Pick any product or blog article in your store and every device of that frame switches to it. The choice is remembered per theme.
 - Click a frame to use it: scroll, open menus, add to cart. Press Esc to go back to the canvas.
+- Drawers and pop-ups, such as the cart drawer, search modal and menu drawer, shown open in frames of their own. You pick which ones (see [Components](#components)).
 - A page list that jumps to a template, and a "Not shown" list that says why a template was left out.
 
 ## Requirements
@@ -101,6 +102,27 @@ Not supported yet: adding, removing or reordering sections and blocks, picking i
 | ? | Show these shortcuts |
 
 Your view and breakpoints are remembered per theme.
+
+## Components
+
+As pages load, themeboard looks in them for drawers, modals and pop-ups that a button opens: a cart drawer, search modal, menu drawer, filters drawer and the like. They are listed under **Components** in the page list, unchecked. Check one and it gets a frame in a Components row, one screen tall, at every breakpoint you show. The frame loads the page the component was found on, waits for it to settle, and presses the same button a visitor would, so the theme's own code fills it.
+
+- A component the theme only shows at some widths, such as a phone menu drawer, says so in its desktop frame instead of showing a blank page.
+- If pressing the button does not open it (some themes listen on the whole page), themeboard opens the `<dialog>`, `<details>` or popover directly.
+- Your choices are remembered per theme. The cart drawer shows the cart of the dev server session, which is empty until you add something to it in a frame.
+
+themeboard finds a component when it is a `<dialog>`, an element with `role="dialog"` or `aria-modal`, a popover, or a `<details>` drawer, and something on the page opens it: a button with `aria-controls`, `popovertarget` or `commandfor` that names it, a Horizon style `on:click="#id/..."`, a `data-*-open` attribute that matches its name, or the theme's cart, search or menu link in the header. For anything it misses, add it to `themeboard.json`:
+
+```json
+{
+  "components": [
+    { "label": "Newsletter", "path": "/", "click": "[data-newsletter-open]" },
+    { "label": "Size guide", "path": "/products/classic-tee", "click": ".size-guide-button" }
+  ]
+}
+```
+
+`path` is the page to open it on (default `/`) and `click` is a CSS selector for the element to press.
 
 ## Choose what is shown
 

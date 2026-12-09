@@ -275,6 +275,9 @@ export function emulate(rewriteMedia) {
       await wait()
       targets.forEach(([o, k], i) => (saved[i] ? Object.defineProperty(o, k, saved[i]) : delete o[k]))
       fire()
+      // The viewer opens drawers and pop-ups only once the page has settled.
+      window.__themeboardSettled = true
+      window.dispatchEvent(new Event('themeboard:settled'))
     }
   }
 }

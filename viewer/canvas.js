@@ -19,9 +19,10 @@ const MIN_K = 0.02
 const MAX_K = 3
 const LOAD_SLOTS = 2
 
+import { findComponents, openComponent, settled } from './components.js'
 import { createEditor } from './editor.js'
 import { icon, paintIcons } from './icons.js'
-import { $, button, h, openDialog, ownsKeys, ready, wireTooltips } from './ui.js'
+import { $, button, fill, h, openDialog, ownsKeys, ready, wireTooltips } from './ui.js'
 
 paintIcons()
 
@@ -33,7 +34,9 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 let data = null
 let storeKey = 'themeboard:v1'
-let state = { devices: ['desktop'], panel: true, view: null, picks: {} }
+// components: keys of the drawers and pop-ups shown on the canvas. found: every one seen so far.
+let state = { devices: ['desktop'], panel: true, view: null, picks: {}, components: [], found: [] }
+let pageFrames = []
 let view = { x: 0, y: 0, k: 1 }
 const instances = new Map()
 const titles = new Map()
@@ -82,6 +85,8 @@ function restore() {
     }
     if (typeof saved.panel === 'boolean') state.panel = saved.panel
     if (saved.picks && typeof saved.picks === 'object') state.picks = saved.picks
+    if (Array.isArray(saved.components)) state.components = saved.components.filter((k) => typeof k === 'string')
+    if (Array.isArray(saved.found)) state.found = saved.found.filter((c) => c && typeof c.key === 'string' && typeof c.label === 'string' && typeof c.path === 'string')
     if (saved.view && [saved.view.x, saved.view.y, saved.view.k].every(Number.isFinite)) state.view = saved.view
   } catch {}
 }
@@ -471,7 +476,11 @@ function onFrameLoad(i) {
   i.ro = new ResizeObserver(debounce(() => measure(i), 150))
   i.ro.observe(doc.documentElement)
   if (doc.body) i.ro.observe(doc.body)
-  scheduleMeasure(i)
+  if (i.frame.component) showComponent(i, win)
+  else {
+    scheduleMeasure(i)
+    scanComponents(i, win)
+  }
   document.dispatchEvent(new CustomEvent('tc:frameload', { detail: i }))
 }
 
@@ -496,7 +505,8 @@ function scheduleMeasure(i) {
 }
 
 function measure(i) {
-  if (i.state !== 'loaded') return
+  // A component frame is one screen: the drawer, over the top of its page.
+  if (i.state !== 'loaded' || i.frame.component) return
   try {
     const win = i.iframe.contentWindow
     const doc = win.document
@@ -513,6 +523,114 @@ function measure(i) {
       layout()
     }
   } catch {}
+}
+
+// ---------- components ----------
+// Drawers and pop-ups are found in the pages as they load. Each one the user
+// checks gets a frame one screen tall that loads its page and opens it.
+const componentFrame = (c) => ({
+  id: `component:${c.key}`,
+  template: 'component',
+  label: c.label,
+  group: 'Components',
+  path: c.path,
+  component: c,
+})
+
+function knownComponents() {
+  const list = [...(data.components || [])]
+  for (const c of state.found) if (!list.some((x) => x.key === c.key)) list.push(c)
+  return list
+}
+
+function rebuildFrames() {
+  const known = knownComponents()
+  const shown = state.components.map((k) => known.find((c) => c.key === k)).filter(Boolean)
+  data.frames = [...pageFrames, ...shown.map(componentFrame)]
+  syncInstances()
+  layout()
+  scheduleVisibility()
+}
+
+function setComponents(keys) {
+  const added = keys.filter((k) => !state.components.includes(k))
+  state.components = keys
+  save()
+  rebuildFrames()
+  const fresh = [...instances.values()].filter((i) => i.frame.component && added.includes(i.frame.component.key))
+  if (fresh.length) fitInstances(fresh)
+}
+
+async function scanComponents(i, win) {
+  await settled(win)
+  if (i.state !== 'loaded') return
+  let found
+  try {
+    found = findComponents(win.document)
+  } catch {
+    return
+  }
+  let changed = false
+  for (const c of found) {
+    const had = state.found.find((x) => x.key === c.key)
+    // The home page is the best place to open a header drawer from.
+    if (!had) state.found.push({ key: c.key, label: c.label, path: i.frame.path })
+    else if (i.frame.template === 'index' && had.path !== i.frame.path) had.path = i.frame.path
+    else continue
+    changed = true
+  }
+  if (changed) {
+    save()
+    renderComponents()
+  }
+}
+
+async function showComponent(i, win) {
+  const name = i.frame.label
+  const screen = DEVICES[i.device].label.toLowerCase()
+  await settled(win)
+  if (i.state !== 'loaded') return
+  let result
+  try {
+    result = await openComponent(win, i.frame.component)
+  } catch {
+    result = 'hidden'
+  }
+  if (i.state !== 'loaded') return
+  // A note, not a failure: the frame still reloads when the theme changes.
+  const note = (text) => {
+    i.el.classList.add('has-error')
+    i.el.querySelector('.frame__error').textContent = text
+  }
+  if (result === 'missing') note(`${name} is not on ${i.frame.path} any more.`)
+  else if (result === 'hidden') note(`${name} does not open on ${screen}. The theme may only show it at other widths.`)
+}
+
+const componentsSection = h('section', { class: 'panel__components', 'aria-labelledby': 'componentsTitle' })
+
+function renderComponents() {
+  if (!data) return
+  const known = knownComponents()
+  const title = h('h2', { id: 'componentsTitle' }, 'Components')
+  if (!known.length) {
+    fill(componentsSection, title, h('p', { class: 'panel__note' }, 'Looking for drawers and pop-ups as pages load.'))
+    return
+  }
+  const checked = state.components.filter((k) => known.some((c) => c.key === k))
+  const group = h(
+    'ui-checkbox-group',
+    { 'aria-labelledby': 'componentsTitle', 'default-value': checked.join(','), class: 'panel__checks' },
+    known.map((c) =>
+      h(
+        'label',
+        { class: 'panel__check', title: `Opens on ${c.path}` },
+        h('ui-checkbox', { value: c.key }, h('ui-checkbox-indicator', { 'aria-hidden': 'true' })),
+        h('span', {}, c.label),
+      ),
+    ),
+  )
+  group.addEventListener('valuechange', (e) => setComponents(e.detail.value))
+  fill(componentsSection, title, h('p', { class: 'panel__note' }, 'Check one to show it open on the canvas.'), group)
 }
 
 // ---------- selection ----------
@@ -694,10 +812,10 @@ document.addEventListener('keydown', (e) => {
 // ---------- panel ----------
 function renderPanel() {
   panel.textContent = ''
-  const groups = [...new Set(data.frames.map((f) => f.group))]
+  const groups = [...new Set(pageFrames.map((f) => f.group))]
   for (const group of groups) {
     panel.appendChild(h('h2', {}, group))
-    for (const frame of data.frames.filter((f) => f.group === group)) {
+    for (const frame of pageFrames.filter((f) => f.group === group)) {
       const b = button(
         [h('span', {}, frame.label), h('span', { class: 'path', title: frame.path }, frame.path)],
         () => {
@@ -709,6 +827,8 @@ function renderPanel() {
       panel.appendChild(b)
     }
   }
+  panel.appendChild(componentsSection)
+  renderComponents()
   if (data.skipped.length) {
     panel.appendChild(h('h2', {}, 'Not shown'))
     for (const s of data.skipped) {
@@ -808,6 +928,8 @@ async function boot() {
   if (!data.frames.length) return showEmpty('No pages to show', 'This theme has no templates themeboard knows how to open.')
 
   storeKey = `themeboard:v1:${data.theme}`
+  state.components = []
+  state.found = []
   restore()
   paintToolbar()
   $('#themeName').textContent = data.theme
@@ -819,8 +941,8 @@ async function boot() {
     if (want && f.choices && f.choices.some((c) => c.path === want)) f.path = want
   }
   if (data.edit) editor = createEditor({ view: () => view, onLayoutChange: () => {} })
-  syncInstances()
-  layout()
+  pageFrames = data.frames
+  rebuildFrames()
   renderPanel()
   setView(state.view || { x: 0, y: 0, k: 1 })
   if (!state.view) {

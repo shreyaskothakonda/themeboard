@@ -209,9 +209,9 @@ export async function startCanvas({ target, port, themeDir, edit = false }) {
     if (await api(req, res, url)) return
     if (pathname === `${MOUNT}/api/frames`) {
       try {
-        const { frames, skipped } = await discoverFrames({ themeDir, fetchText, fetchStatus })
+        const { frames, skipped, components } = await discoverFrames({ themeDir, fetchText, fetchStatus })
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
-        res.end(JSON.stringify({ theme: path.basename(path.resolve(themeDir)), target, frames, skipped, edit }))
+        res.end(JSON.stringify({ theme: path.basename(path.resolve(themeDir)), target, frames, skipped, components, edit }))
       } catch (err) {
         res.writeHead(500, { 'content-type': 'application/json' })
         res.end(JSON.stringify({ error: err.message }))

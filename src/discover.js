@@ -258,8 +258,7 @@ export function buildFrames(templates, handles, config = {}) {
   }
 
   for (const extra of config.frames || []) {
-    // Only paths on the dev server: '//host' or 'https://' would frame another site.
-    if (!extra || typeof extra.path !== 'string' || !/^\/(?![\/\\])/.test(extra.path)) continue
+    if (!extra || !onDevServer(extra.path)) continue
     frames.push({
       id: extra.id || `custom:${extra.path}`,
       template: extra.template || 'custom',
@@ -280,7 +279,30 @@ export function buildFrames(templates, handles, config = {}) {
       a.template.split('.').length - b.template.split('.').length ||
       a.template.localeCompare(b.template),
   )
-  return { frames, skipped }
+  return { frames, skipped, components: configComponents(config) }
+}
+
+// Only paths on the dev server: '//host' or 'https://' would frame another site.
+const onDevServer = (p) => typeof p === 'string' && /^\/(?![\/\\])/.test(p)
+
+/**
+ * Drawers and pop-ups the viewer cannot find on its own, from themeboard.json:
+ * { "label": "Newsletter", "path": "/", "click": "[data-newsletter-open]" }.
+ * The viewer opens the page and clicks the first element that matches.
+ */
+export function configComponents(config = {}) {
+  const out = []
+  const keys = new Set()
+  for (const c of Array.isArray(config.components) ? config.components : []) {
+    if (!c || typeof c.label !== 'string' || !c.label.trim() || typeof c.click !== 'string' || !c.click.trim()) continue
+    const pagePath = c.path === undefined ? '/' : c.path
+    if (!onDevServer(pagePath)) continue
+    let key = `custom-${c.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
+    while (keys.has(key)) key += '-2'
+    keys.add(key)
+    out.push({ key, label: c.label.trim(), path: pagePath, click: c.click })
+  }
+  return out
 }
 
 export async function loadConfig(themeDir) {
@@ -300,7 +322,7 @@ export async function discoverFrames({ themeDir, fetchText, fetchStatus }) {
   const [handles, config] = await Promise.all([getHandles(fetchText), loadConfig(themeDir)])
   const built = buildFrames(templates, handles, config)
   let { frames } = built
-  const { skipped } = built
+  const { skipped, components } = built
 
   // New customer accounts send /account/* to Shopify's own login, so the theme's
   // classic login and register templates never render. Say so instead of showing a 404.
@@ -314,5 +336,5 @@ export async function discoverFrames({ themeDir, fetchText, fetchStatus }) {
       }
     })
   }
-  return { frames, skipped, handles }
+  return { frames, skipped, components, handles }
 }
