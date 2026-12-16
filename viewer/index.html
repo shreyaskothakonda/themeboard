@@ -4,8 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Themeboard</title>
-  <script type="module" src="https://ui-sdk.dev/web.js"></script>
-  <link rel="stylesheet" href="https://ui-sdk.dev/web.css" />
+  <!-- ui-sdk is pinned to one release. Its files at a versioned URL never change. -->
+  <script type="module" src="https://ui-sdk.dev/web@0.1.0-beta.25.js"></script>
+  <link rel="stylesheet" href="https://ui-sdk.dev/web@0.1.0-beta.25.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="canvas.css">
 </head>
 <body>
@@ -13,15 +18,30 @@
     <div id="world" class="world"></div>
   </div>
 
-  <header class="brand">
+  <header class="topbar">
     <ui-toggle id="panelToggle" default-pressed>
       <button data-tip="Page list" data-keys="P" aria-label="Page list" aria-controls="panel">
         <svg data-icon="panel"></svg>
       </button>
     </ui-toggle>
-    <span class="brand__name">Themeboard</span>
-    <span id="themeName" class="brand__theme"></span>
+    <span class="brand">
+      <svg class="brand__mark" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="3" width="11" height="14" rx="2" fill="var(--tb-accent)"/><rect x="13.5" y="3" width="5.5" height="6" rx="1.5" fill="var(--tb-text)" opacity=".85"/><rect x="13.5" y="10.5" width="5.5" height="6.5" rx="1.5" fill="var(--tb-text)" opacity=".45"/></svg>
+      <span class="brand__name">themeboard</span>
+    </span>
+    <span class="topbar__sep" aria-hidden="true"></span>
+    <span class="project">
+      <span id="themeName" class="project__theme"></span>
+      <span id="storeName" class="project__store"></span>
+    </span>
     <span id="live" class="live" data-state="connecting" role="status">Connecting</span>
+    <span class="topbar__spacer"></span>
+    <span class="topbar__tools">
+      <ui-toggle id="editToggle" data-edit hidden><button data-tip="Click sections to edit them" data-keys="E"><svg data-icon="edit"></svg><span class="btn__label">Edit</span></button></ui-toggle>
+      <ui-button id="themeBtn" data-edit hidden><button data-tip="Theme settings such as colours and fonts"><svg data-icon="sliders"></svg><span class="btn__label">Theme</span></button></ui-button>
+      <ui-button id="syncBtn" data-edit hidden><button data-tip="Review and commit changes with git"><svg data-icon="branch"></svg><span class="btn__label">Sync</span> <span id="syncBadge" class="badge"></span></button></ui-button>
+      <span class="topbar__sep" data-edit hidden aria-hidden="true"></span>
+      <ui-button id="helpBtn"><button data-tip="Keyboard shortcuts" data-keys="?" aria-label="Keyboard shortcuts"><svg data-icon="help"></svg></button></ui-button>
+    </span>
   </header>
 
   <nav id="panel" class="panel" aria-label="Pages"></nav>
@@ -32,9 +52,6 @@
       <ui-toggle value="tablet"><button data-tip="Show tablet" data-keys="2" aria-label="Tablet"><svg data-icon="tablet"></svg></button></ui-toggle>
       <ui-toggle value="mobile"><button data-tip="Show mobile" data-keys="3" aria-label="Mobile"><svg data-icon="mobile"></svg></button></ui-toggle>
     </ui-toggle-group>
-    <ui-toolbar-separator data-edit hidden></ui-toolbar-separator>
-    <ui-toggle id="editToggle" data-edit hidden><button data-tip="Click sections to edit them" data-keys="E"><svg data-icon="edit"></svg>Edit</button></ui-toggle>
-    <ui-toolbar-button id="themeBtn" data-edit hidden><button data-tip="Theme settings such as colours and fonts"><svg data-icon="sliders"></svg>Theme</button></ui-toolbar-button>
     <ui-toolbar-separator></ui-toolbar-separator>
     <ui-toolbar-group aria-label="Zoom">
       <ui-toolbar-button id="zoomOut"><button data-tip="Zoom out" data-keys="-" aria-label="Zoom out"><svg data-icon="minus"></svg></button></ui-toolbar-button>
@@ -45,8 +62,6 @@
     </ui-toolbar-group>
     <ui-toolbar-separator></ui-toolbar-separator>
     <ui-toolbar-button id="reload"><button data-tip="Reload every frame" data-keys="R" aria-label="Reload every frame"><svg data-icon="reload"></svg></button></ui-toolbar-button>
-    <ui-toolbar-button id="syncBtn" data-edit hidden><button data-tip="Review and commit changes with git"><svg data-icon="branch"></svg>Sync <span id="syncBadge" class="badge"></span></button></ui-toolbar-button>
-    <ui-toolbar-button id="helpBtn"><button data-tip="Keyboard shortcuts" data-keys="?" aria-label="Keyboard shortcuts"><svg data-icon="help"></svg></button></ui-toolbar-button>
   </ui-toolbar>
 
   <ui-tooltip id="tip">

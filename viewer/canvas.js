@@ -35,7 +35,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 let data = null
 let storeKey = 'themeboard:v1'
 // components: keys of the drawers and pop-ups shown on the canvas. found: every one seen so far.
-let state = { devices: ['desktop'], panel: true, view: null, picks: {}, components: [], found: [] }
+let state = { devices: ['desktop'], panel: innerWidth > 960, view: null, picks: {}, components: [], found: [] }
 let pageFrames = []
 let view = { x: 0, y: 0, k: 1 }
 const instances = new Map()
@@ -131,9 +131,11 @@ function boundsOf(list) {
 }
 
 function fitView(b, maxK = 1) {
-  const left = state.panel ? 276 : 24
-  const right = editor && editor.inspectorOpen ? 356 : 24
-  const top = 64
+  // Room taken by the docked chrome (see --tb-topbar-h, --tb-panel-w and --tb-insp-w in canvas.css).
+  const narrow = innerWidth <= 960
+  const left = state.panel && !narrow ? 280 + 32 : 32
+  const right = editor && editor.inspectorOpen && !narrow ? 344 + 32 : 32
+  const top = 52 + 56
   const availW = Math.max(100, innerWidth - left - right)
   const availH = Math.max(100, innerHeight - top - 84)
   const k = clamp(Math.min(availW / b.w, availH / b.h), MIN_K, maxK)
@@ -611,7 +613,7 @@ const componentsSection = h('section', { class: 'panel__components', 'aria-label
 function renderComponents() {
   if (!data) return
   const known = knownComponents()
-  const title = h('h2', { id: 'componentsTitle' }, 'Components')
+  const title = h('h3', { id: 'componentsTitle' }, 'Components')
   if (!known.length) {
     fill(componentsSection, title, h('p', { class: 'panel__note' }, 'Looking for drawers and pop-ups as pages load.'))
     return
@@ -812,9 +814,11 @@ document.addEventListener('keydown', (e) => {
 // ---------- panel ----------
 function renderPanel() {
   panel.textContent = ''
+  const count = pageFrames.length
+  panel.appendChild(h('div', { class: 'panel__head' }, h('h2', {}, 'Pages'), h('span', { class: 'panel__count' }, `${count} page${count === 1 ? '' : 's'}`)))
   const groups = [...new Set(pageFrames.map((f) => f.group))]
   for (const group of groups) {
-    panel.appendChild(h('h2', {}, group))
+    panel.appendChild(h('h3', {}, group))
     for (const frame of pageFrames.filter((f) => f.group === group)) {
       const b = button(
         [h('span', {}, frame.label), h('span', { class: 'path', title: frame.path }, frame.path)],
@@ -830,7 +834,7 @@ function renderPanel() {
   panel.appendChild(componentsSection)
   renderComponents()
   if (data.skipped.length) {
-    panel.appendChild(h('h2', {}, 'Not shown'))
+    panel.appendChild(h('h3', {}, 'Not shown'))
     for (const s of data.skipped) {
       const d = document.createElement('span')
       d.className = 'skipped'
@@ -933,7 +937,8 @@ async function boot() {
   restore()
   paintToolbar()
   $('#themeName').textContent = data.theme
-  $('#themeName').title = data.target
+  $('#storeName').textContent = new URL(data.target).host
+  $('#storeName').title = `Dev server at ${data.target}`
   document.title = `${data.theme} · Themeboard`
 
   for (const f of data.frames) {
