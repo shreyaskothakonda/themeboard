@@ -1,0 +1,108 @@
+/* Themeboard design tokens.
+   ui-sdk draws every control. These tokens set the look on top of it:
+   the --tb-* values are themeboard's own, and the --ui-* lines at the end
+   hand them to ui-sdk so its components match the canvas chrome.
+   Use a token in canvas.css instead of a raw colour or size. */
+
+@layer ui-sdk;
+
+:root {
+  color-scheme: light dark;
+
+  /* Colour */
+  --tb-bg: #eef0f3;              /* canvas */
+  --tb-dot: rgba(16, 24, 40, 0.09); /* canvas dot grid, kept faint */
+  --tb-surface: #ffffff;         /* top bar, page list, inspector, toolbar */
+  --tb-surface-2: #f5f6f8;       /* quiet fills: code, diff, pills */
+  --tb-surface-3: #eaedf1;       /* hover */
+  --tb-line: rgba(16, 24, 40, 0.10);
+  --tb-line-strong: rgba(16, 24, 40, 0.20);
+  --tb-text: #0f1318;
+  --tb-muted: #586170;
+  --tb-faint: #8a93a1;           /* dots and icons only, never body text */
+  --tb-accent: #1f5eff;
+  --tb-accent-ink: #ffffff;
+  --tb-accent-soft: rgba(31, 94, 255, 0.10);
+  --tb-ok: #0f7b55;
+  --tb-warn: #9a5800;
+  --tb-danger: #c42b2b;
+  --tb-inverse: #0f1318;         /* toasts and tooltips */
+  --tb-inverse-ink: #f3f5f8;
+  --tb-shadow-1: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --tb-shadow-2: 0 10px 30px rgba(16, 24, 40, 0.14), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --tb-frame-shadow: rgba(16, 24, 40, 0.08);
+
+  /* Type */
+  --tb-font: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --tb-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --tb-fs-xs: 12px;
+  --tb-fs-sm: 13px;
+  --tb-fs-md: 14px;
+  --tb-fs-lg: 16px;
+
+  /* Space and shape */
+  --tb-sp-1: 4px;
+  --tb-sp-2: 8px;
+  --tb-sp-3: 12px;
+  --tb-sp-4: 16px;
+  --tb-sp-6: 24px;
+  --tb-r-sm: 6px;
+  --tb-r-md: 8px;
+  --tb-r-lg: 12px;
+
+  /* Motion */
+  --tb-dur-fast: 150ms;
+  --tb-dur: 220ms;
+  --tb-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Layout. canvas.js fitView() uses the same numbers. */
+  --tb-topbar-h: 52px;
+  --tb-panel-w: 280px;
+  --tb-insp-w: 344px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tb-bg: #0c0e11;
+    --tb-dot: rgba(255, 255, 255, 0.07);
+    --tb-surface: #14171c;
+    --tb-surface-2: #1a1e24;
+    --tb-surface-3: #232831;
+    --tb-line: rgba(255, 255, 255, 0.08);
+    --tb-line-strong: rgba(255, 255, 255, 0.17);
+    --tb-text: #e9ecf1;
+    --tb-muted: #9ba4b3;
+    --tb-faint: #6f7886;
+    --tb-accent: #6593ff;
+    --tb-accent-ink: #0a0f1f;
+    --tb-accent-soft: rgba(101, 147, 255, 0.16);
+    --tb-ok: #3ccf91;
+    --tb-warn: #f2a73b;
+    --tb-danger: #ff7a72;
+    --tb-inverse: #e9ecf1;
+    --tb-inverse-ink: #0f1318;
+    --tb-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --tb-shadow-2: 0 14px 36px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.4);
+    --tb-frame-shadow: rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* ui-sdk reads these */
+:root {
+  --ui-background: var(--tb-surface);
+  --ui-foreground: var(--tb-text);
+  --ui-muted: var(--tb-surface-2);
+  --ui-muted-foreground: var(--tb-muted);
+  --ui-border: var(--tb-line);
+  --ui-input: var(--tb-line-strong);
+  --ui-primary: var(--tb-accent);
+  --ui-primary-foreground: var(--tb-accent-ink);
+  --ui-destructive: var(--tb-danger);
+  --ui-ring: var(--tb-accent);
+  --ui-ring-border: var(--tb-accent);
+  --ui-shadow: var(--tb-shadow-2);
+  --ui-radius: var(--tb-r-md);
+  --ui-font-size: var(--tb-fs-md);
+  --ui-font-sans: var(--tb-font);
+  --ui-font-mono: var(--tb-mono);
+}
