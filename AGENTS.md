@@ -7,3 +7,7 @@ The viewer (`viewer/`) is built from ui-sdk web components, loaded with no build
 The look lives in `viewer/tokens.css`: `--tb-*` custom properties for the canvas and chrome, mapped onto ui-sdk's `--ui-*` tokens so the components follow along. Change colors, type and spacing there, not in `canvas.css`. Keep every control a ui-sdk component.
 
 Before using ui-sdk, follow the ui-sdk skill if it's installed, and read https://ui-sdk.dev/web.md.
+
+## Look
+
+The viewer is a printer's pasteboard: flat neutral greys so the theme's own colours stand out, docked bars and columns, nothing floating over the canvas. Magenta (`--tb-mark`) only means selected or editing. Do not add a second accent, shadows on frames, status dots or uppercase labels.

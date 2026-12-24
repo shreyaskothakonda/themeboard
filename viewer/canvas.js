@@ -10,14 +10,16 @@ const DEVICES = {
 const ORDER = ['desktop', 'tablet', 'mobile']
 const GAP = 64
 const CLUSTER_GAP = 200
-const ROW_GAP = 300
-const GROUP_GAP = 260
-const LABEL_CAP = 4
-const MAX_ROW = 7600
+const ROW_GAP = 340
+const GROUP_GAP = 420
+const HEAD_GAP = 640 // room above a group for its name and the frame labels
+const LABEL_CAP = 10
+const MAX_ROW = 10000 // for desktop frames alone, wider when more screens are on
 const MAX_FULL = 9000
 const MIN_K = 0.02
 const MAX_K = 3
 const LOAD_SLOTS = 2
+const LAYOUT = 2 // raise when frames move, so a saved view of the old layout is not reused
 
 import { findComponents, openComponent, settled } from './components.js'
 import { createEditor } from './editor.js'
@@ -47,6 +49,7 @@ let editor = null
 // ---------- helpers ----------
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))
 const keyOf = (frame, device) => `${frame.id}::${device}`
+const metaFor = (frame, device) => `${DEVICES[device].label} ${frame.path}`
 
 /** requestAnimationFrame that still fires when the tab is hidden. */
 function raf(fn) {
@@ -71,7 +74,7 @@ function debounce(fn, ms) {
 
 const save = debounce(() => {
   try {
-    localStorage.setItem(storeKey, JSON.stringify({ ...state, view }))
+    localStorage.setItem(storeKey, JSON.stringify({ ...state, view, layout: LAYOUT }))
   } catch {}
 }, 250)
 
@@ -87,7 +90,7 @@ function restore() {
     if (saved.picks && typeof saved.picks === 'object') state.picks = saved.picks
     if (Array.isArray(saved.components)) state.components = saved.components.filter((k) => typeof k === 'string')
     if (Array.isArray(saved.found)) state.found = saved.found.filter((c) => c && typeof c.key === 'string' && typeof c.label === 'string' && typeof c.path === 'string')
-    if (saved.view && [saved.view.x, saved.view.y, saved.view.k].every(Number.isFinite)) state.view = saved.view
+    if (saved.layout === LAYOUT && saved.view && [saved.view.x, saved.view.y, saved.view.k].every(Number.isFinite)) state.view = saved.view
   } catch {}
 }
 
@@ -96,14 +99,10 @@ function setView(v) {
   view = { x: v.x, y: v.y, k: clamp(v.k, MIN_K, MAX_K) }
   world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`
   world.style.setProperty('--k', view.k)
-  // Labels keep their on-screen size down to 25% zoom, then shrink with the canvas
+  // Labels keep their on-screen size down to 10% zoom, then shrink with the canvas
   // so they never grow larger than the gaps reserved for them.
   world.style.setProperty('--ik', Math.min(1 / view.k, LABEL_CAP))
   $('#zoomLabel').textContent = `${Math.round(view.k * 100)}%`
-  let dot = 24 * view.k
-  while (dot < 12) dot *= 4
-  viewport.style.backgroundSize = `${dot}px ${dot}px`
-  viewport.style.backgroundPosition = `${view.x}px ${view.y}px`
   save()
   scheduleVisibility()
 }
@@ -123,7 +122,7 @@ function boundsOf(list) {
   let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity
   for (const i of list) {
     x1 = Math.min(x1, i.x)
-    y1 = Math.min(y1, i.y - 40)
+    y1 = Math.min(y1, i.y)
     x2 = Math.max(x2, i.x + i.w)
     y2 = Math.max(y2, i.y + i.h)
   }
@@ -131,15 +130,18 @@ function boundsOf(list) {
 }
 
 function fitView(b, maxK = 1) {
-  // Room taken by the docked chrome (see --tb-topbar-h, --tb-panel-w and --tb-insp-w in canvas.css).
+  // Room taken by the docked chrome (see --tb-bar-h, --tb-panel-w and --tb-insp-w in
+  // tokens.css), plus the group name and frame label above the first row.
   const narrow = innerWidth <= 960
-  const left = state.panel && !narrow ? 280 + 32 : 32
-  const right = editor && editor.inspectorOpen && !narrow ? 344 + 32 : 32
-  const top = 52 + 56
+  const bar = $('.bar').offsetHeight
+  const left = state.panel && !narrow ? 256 + 28 : narrow ? 16 : 28
+  const right = editor && editor.inspectorOpen && !narrow ? 336 + 28 : narrow ? 16 : 28
+  const top = bar + 84
+  const bottom = narrow ? bar + 16 : 28
   const availW = Math.max(100, innerWidth - left - right)
-  const availH = Math.max(100, innerHeight - top - 84)
+  const availH = Math.max(100, innerHeight - top - bottom)
   const k = clamp(Math.min(availW / b.w, availH / b.h), MIN_K, maxK)
-  return { k, x: left + (availW - b.w * k) / 2 - b.x * k, y: top + (availH - b.h * k) / 2 - b.y * k }
+  return { k, x: left + (availW - b.w * k) / 2 - b.x * k, y: top - b.y * k }
 }
 
 function animateTo(target, ms = 340) {
@@ -207,7 +209,7 @@ function createInstance(frame, device) {
   }
   el._inst = inst
   el.querySelector('.frame__name').textContent = frame.label
-  el.querySelector('.frame__meta').textContent = `${DEVICES[device].label} ${DEVICES[device].w} · ${frame.path}`
+  el.querySelector('.frame__meta').textContent = metaFor(frame, device)
   el.querySelector('.frame__screen iframe').title = `${frame.label} (${DEVICES[device].label})`
   el.querySelector('[data-act="open"]').href = new URL(frame.path, data.target).href
   // Read by src/emulate.js inside the page.
@@ -257,7 +259,7 @@ function pickPage(frame, pagePath) {
   for (const d of ORDER) {
     const i = instances.get(keyOf(frame, d))
     if (!i) continue
-    i.el.querySelector('.frame__meta').textContent = `${DEVICES[d].label} ${DEVICES[d].w} \u00b7 ${pagePath}`
+    i.el.querySelector('.frame__meta').textContent = metaFor(frame, d)
     i.el.querySelector('[data-act="open"]').href = new URL(pagePath, data.target).href
     if (i.picker) ready(i.picker).then((p) => p.value !== pagePath && (p.value = pagePath))
     i.el.classList.remove('is-bad', 'has-error')
@@ -314,40 +316,60 @@ function layout() {
   const devs = ORDER.filter((d) => state.devices.includes(d))
   const groups = [...new Set(data.frames.map((f) => f.group))]
   for (const el of titles.values()) el.hidden = true
-  let y = 0
+  const pageW = devs.reduce((sum, d) => sum + DEVICES[d].w + GAP, -GAP)
+  const maxRow = MAX_ROW * Math.max(1, pageW / DEVICES.desktop.w)
+  // Groups fill a shelf from left to right, and a new shelf starts when one is full.
+  let shelfX = 0
+  let shelfY = 0
+  let shelfH = 0
   for (const group of groups) {
-    const items = data.frames.filter((f) => f.group === group)
-    const title = titleFor(group)
-    title.hidden = false
-    title.style.left = '0px'
-    title.style.top = `${y + 110}px`
-    let x = 0
-    let rowH = 0
-    let cy = y + 300
-    for (const frame of items) {
-      const list = devs.map((d) => instances.get(keyOf(frame, d))).filter(Boolean)
-      if (!list.length) continue
-      for (const i of list) {
+    const clusters = data.frames
+      .filter((f) => f.group === group)
+      .map((frame) => devs.map((d) => instances.get(keyOf(frame, d))).filter(Boolean))
+      .filter((list) => list.length)
+    if (!clusters.length) continue
+    for (const list of clusters) {
+      list.forEach((i, n) => {
         i.w = DEVICES[i.device].w
         // Frames are as tall as the page, never shorter than one screen.
         i.h = Math.max(i.fullH || 0, DEVICES[i.device].h)
-      }
-      const cw = list.reduce((s, i) => s + i.w, 0) + GAP * (list.length - 1)
-      if (x > 0 && x + cw > MAX_ROW) {
-        cy += rowH + ROW_GAP
-        x = 0
+        // The first screen carries the page name, the ones beside it only say which screen they are.
+        i.el.querySelector('.frame__name').textContent = n ? DEVICES[i.device].label : i.frame.label
+      })
+    }
+    const widthOf = (list) => list.reduce((sum, i) => sum + i.w, 0) + GAP * (list.length - 1)
+    const groupW = clusters.reduce((sum, list) => sum + widthOf(list), 0) + CLUSTER_GAP * (clusters.length - 1)
+    if (shelfX > 0 && shelfX + groupW > maxRow) {
+      shelfY += shelfH + HEAD_GAP
+      shelfX = 0
+      shelfH = 0
+    }
+    const title = titleFor(group)
+    title.hidden = false
+    title.style.left = `${shelfX}px`
+    title.style.top = `${shelfY}px`
+    let x = shelfX
+    let y = shelfY
+    let rowH = 0
+    let right = shelfX
+    for (const list of clusters) {
+      const cw = widthOf(list)
+      if (x > shelfX && x + cw > maxRow) {
+        y += rowH + ROW_GAP
+        x = shelfX
         rowH = 0
       }
-      let ix = x
       for (const i of list) {
-        i.x = ix
-        i.y = cy
-        ix += i.w + GAP
+        i.x = x
+        i.y = y
+        x += i.w + GAP
         rowH = Math.max(rowH, i.h)
       }
-      x += cw + CLUSTER_GAP
+      right = Math.max(right, x - GAP)
+      x += CLUSTER_GAP - GAP
     }
-    y = cy + rowH + GROUP_GAP
+    shelfH = Math.max(shelfH, y + rowH - shelfY)
+    shelfX = right + GROUP_GAP
   }
   for (const i of instances.values()) {
     const s = i.el.style
@@ -453,8 +475,8 @@ function onFrameLoad(i) {
   if (i.slot) releaseSlot(i)
   const bad = status >= 400 && i.frame.template !== '404'
   i.el.classList.toggle('is-bad', bad)
-  const base = `${DEVICES[i.device].label} ${DEVICES[i.device].w} \u00b7 ${i.frame.path}`
-  i.el.querySelector('.frame__meta').textContent = bad ? `HTTP ${status} \u00b7 ${base}` : base
+  const base = metaFor(i.frame, i.device)
+  i.el.querySelector('.frame__meta').textContent = bad ? `Error ${status}, ${base}` : base
 
   win.addEventListener(
     'wheel',
@@ -632,7 +654,7 @@ function renderComponents() {
     ),
   )
   group.addEventListener('valuechange', (e) => setComponents(e.detail.value))
-  fill(componentsSection, title, h('p', { class: 'panel__note' }, 'Check one to show it open on the canvas.'), group)
+  fill(componentsSection, title, h('p', { class: 'panel__note' }, 'Check one to see it open on the canvas.'), group)
 }
 
 // ---------- selection ----------
@@ -815,14 +837,18 @@ document.addEventListener('keydown', (e) => {
 function renderPanel() {
   panel.textContent = ''
   const count = pageFrames.length
-  panel.appendChild(h('div', { class: 'panel__head' }, h('h2', {}, 'Pages'), h('span', { class: 'panel__count' }, `${count} page${count === 1 ? '' : 's'}`)))
+  panel.append(
+    h('div', { class: 'panel__head' }, h('h2', {}, data.theme), h('p', { title: `Dev server at ${data.target}` }, `${count} page${count === 1 ? '' : 's'} from ${new URL(data.target).host}`)),
+  )
   const groups = [...new Set(pageFrames.map((f) => f.group))]
   for (const group of groups) {
     panel.appendChild(h('h3', {}, group))
     for (const frame of pageFrames.filter((f) => f.group === group)) {
       const b = button(
-        [h('span', {}, frame.label), h('span', { class: 'path', title: frame.path }, frame.path)],
+        [h('span', { class: 'panel__label' }, frame.label), h('span', { class: 'path', title: frame.path }, frame.path)],
         () => {
+          // On a small screen the list covers the canvas, so step out of the way.
+          if (innerWidth <= 960) togglePanel(false)
           fitInstances(ORDER.map((d) => instances.get(keyOf(frame, d))).filter(Boolean))
           markCurrent(frame.id)
         },
@@ -936,9 +962,6 @@ async function boot() {
   state.found = []
   restore()
   paintToolbar()
-  $('#themeName').textContent = data.theme
-  $('#storeName').textContent = new URL(data.target).host
-  $('#storeName').title = `Dev server at ${data.target}`
   document.title = `${data.theme} · Themeboard`
 
   for (const f of data.frames) {
@@ -951,7 +974,8 @@ async function boot() {
   renderPanel()
   setView(state.view || { x: 0, y: 0, k: 1 })
   if (!state.view) {
-    const b = boundsOf(activeInstances())
+    // A phone has no room for every page at a readable size, so it opens on the first one.
+    const b = boundsOf(innerWidth <= 560 ? activeInstances().slice(0, 1) : activeInstances())
     if (b) setView(fitView(b))
   }
   connectHotReload()
