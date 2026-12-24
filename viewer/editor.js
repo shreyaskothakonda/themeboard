@@ -512,7 +512,7 @@ export function createEditor(ctx) {
             return h(
               'li',
               {},
-              h('label', { class: 'sync__file' }, box, h('span', { class: 'sync__st' }, f.status), h('span', { class: 'sync__path' }, f.path), touched.has(f.path) ? h('span', { class: 'sync__mine' }, 'edited here') : null),
+              h('label', { class: 'sync__file' }, box, h('span', { class: 'sync__st' }, f.status === '??' ? 'New' : f.status), h('span', { class: 'sync__path' }, f.path), touched.has(f.path) ? h('span', { class: 'sync__mine' }, 'edited here') : null),
               button('Diff', () => showDiff(f.path), { cls: 'mini', icon: 'diff', attrs: { 'aria-label': `Show the diff of ${f.path}` } }),
             )
           })
