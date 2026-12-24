@@ -10,4 +10,4 @@ Before using ui-sdk, follow the ui-sdk skill if it's installed, and read https:/
 
 ## Look
 
-The viewer is a printer's pasteboard: flat neutral greys so the theme's own colours stand out, docked bars and columns, nothing floating over the canvas. Magenta (`--tb-mark`) only means selected or editing. Do not add a second accent, shadows on frames, status dots or uppercase labels.
+The viewer is made of white rounded tiles with 2px grey gutters, set in Inter Tight. Black is the main action, and red only means selected or editing. Each group of pages has one colour (`--tb-home`, `--tb-shop` and so on), used on its frame headers and its icons in the page list. The look follows a Webflow template Shreyas supplied, so do not copy that template's logo, images or text into this repo.

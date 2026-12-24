@@ -1,7 +1,7 @@
 /* Themeboard design tokens.
-   The idea is a printer's pasteboard: flat neutral greys that never compete with
-   the theme on the canvas, one docked bar, and a single magenta that only ever
-   means "selected" or "editing".
+   The interface is a set of white rounded tiles with thin grey gutters, set in
+   Inter Tight. Black is the main action and red marks what is selected or being
+   edited. Each group of pages has its own colour, used on its frames and icons.
    ui-sdk draws every control. The --tb-* values are themeboard's own, and the
    --ui-* lines at the end hand them to ui-sdk.
    Use a token in canvas.css instead of a raw colour or size. */
@@ -12,75 +12,96 @@
   color-scheme: light dark;
 
   /* Colour */
-  --tb-bg: #d4d4d3;              /* pasteboard */
-  --tb-surface: #f6f6f4;         /* bar, page list, inspector */
-  --tb-raised: #ffffff;          /* inputs, menus, dialogs */
-  --tb-hover: #e6e6e3;
-  --tb-pressed: #dcdcd8;
-  --tb-line: #d0d0cc;            /* rules between regions */
-  --tb-line-strong: #8b8b86;     /* control edges, 3:1 on the surface */
-  --tb-text: #1b1b19;
-  --tb-muted: #555551;
-  --tb-mark: #b30054;            /* selected or editing, nothing else */
-  --tb-mark-ink: #ffffff;
-  --tb-warn: #8a4600;
-  --tb-inverse: #1b1b19;         /* tooltips and toasts */
-  --tb-inverse-ink: #f6f6f4;
-  --tb-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  --tb-gutter: #e3e3e3;          /* the gaps between tiles, and rules inside them */
+  --tb-canvas: #f4f4f4;
+  --tb-dot: rgba(0, 0, 0, 0.07); /* canvas grid, kept faint */
+  --tb-surface: #ffffff;
+  --tb-fill: #f3f3f3;            /* quiet controls, current page */
+  --tb-hover: #ebebeb;
+  --tb-raised: #ffffff;          /* the tile that is on inside a grey track */
+  --tb-edge: #8d8d8d;            /* field edges, 3:1 on white */
+  --tb-text: #000000;
+  --tb-muted: #646464;
+  --tb-ink: #000000;             /* main button, tooltips, toasts */
+  --tb-ink-text: #ffffff;
+  --tb-red: #f33736;             /* rings and outlines */
+  --tb-red-fill: #d92524;        /* behind white text, 4.5:1 */
+  --tb-red-text: #ffffff;
+  --tb-ok: #0a750d;
+  --tb-shadow: 0 20px 50px rgba(0, 0, 0, 0.16);
+  --tb-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.16);
+
+  /* One colour for each group of pages */
+  --tb-home: #0a750d;
+  --tb-shop: #1f56e0;
+  --tb-content: #0a6a82;
+  --tb-account: #6d6300;
+  --tb-utility: #6a45cf;
+  --tb-components: #a14a00;
 
   /* Type */
-  --tb-font: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
-  --tb-fs-sm: 12px;
-  --tb-fs: 13px;
-  --tb-fs-lg: 17px;
+  --tb-font: 'Inter Tight', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --tb-fs-sm: 12.5px;
+  --tb-fs: 14px;
+  --tb-fs-lg: 20px;
 
   /* Shape */
-  --tb-r: 4px;
-  --tb-row: 28px;                /* list rows and bar controls */
+  --tb-r: 8px;                   /* controls */
+  --tb-r-lg: 16px;               /* tiles and dialogs */
+  --tb-gap: 2px;
+  --tb-row: 36px;
 
-  /* Layout. canvas.js fitView() uses the same numbers. */
-  --tb-bar-h: 44px;
-  --tb-panel-w: 256px;
-  --tb-insp-w: 336px;
+  /* Layout. canvas.js fitView() reads these. */
+  --tb-bar-h: 60px;
+  --tb-tools-h: 52px;
+  --tb-panel-w: 272px;
+  --tb-insp-w: 344px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --tb-bg: #161615;
-    --tb-surface: #252523;
-    --tb-raised: #1c1c1a;
-    --tb-hover: #323230;
-    --tb-pressed: #3d3d3a;
-    --tb-line: #3a3a37;
-    --tb-line-strong: #80807a;
-    --tb-text: #ededea;
-    --tb-muted: #a9a9a3;
-    --tb-mark: #ff6fa8;
-    --tb-mark-ink: #24000f;
-    --tb-warn: #f0ab5b;
-    --tb-inverse: #ededea;
-    --tb-inverse-ink: #1b1b19;
-    --tb-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+    --tb-gutter: #303032;
+    --tb-canvas: #1d1d1e;
+    --tb-dot: rgba(255, 255, 255, 0.07);
+    --tb-surface: #131314;
+    --tb-fill: #242425;
+    --tb-hover: #2e2e30;
+    --tb-raised: #3a3a3d;
+    --tb-edge: #7a7a7e;
+    --tb-text: #f6f6f6;
+    --tb-muted: #a3a3a7;
+    --tb-ink: #f6f6f6;
+    --tb-ink-text: #000000;
+    --tb-red: #ff5a58;
+    --tb-ok: #5fd063;
+    --tb-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    --tb-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --tb-home: #5fd063;
+    --tb-shop: #8fb0ff;
+    --tb-content: #5cc6e0;
+    --tb-account: #d3c74a;
+    --tb-utility: #b8a0ff;
+    --tb-components: #f5a75c;
   }
 }
 
 /* A finger needs more room than a pointer */
 @media (pointer: coarse) {
-  :root { --tb-row: 40px; --tb-bar-h: 52px; }
+  :root { --tb-row: 40px; }
 }
 
 /* ui-sdk reads these */
 :root {
-  --ui-background: var(--tb-raised);
+  --ui-background: var(--tb-surface);
   --ui-foreground: var(--tb-text);
-  --ui-muted: var(--tb-hover);
+  --ui-muted: var(--tb-fill);
   --ui-muted-foreground: var(--tb-muted);
-  --ui-border: var(--tb-line);
-  --ui-input: var(--tb-line-strong);
-  --ui-primary: var(--tb-text);
-  --ui-primary-foreground: var(--tb-surface);
-  --ui-destructive: var(--tb-warn);
-  --ui-ring: color-mix(in srgb, var(--tb-text) 35%, transparent);
+  --ui-border: var(--tb-gutter);
+  --ui-input: var(--tb-edge);
+  --ui-primary: var(--tb-ink);
+  --ui-primary-foreground: var(--tb-ink-text);
+  --ui-destructive: var(--tb-red-fill);
+  --ui-ring: color-mix(in srgb, var(--tb-text) 30%, transparent);
   --ui-ring-border: var(--tb-text);
   --ui-shadow: var(--tb-shadow);
   --ui-radius: var(--tb-r);

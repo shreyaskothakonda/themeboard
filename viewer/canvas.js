@@ -8,14 +8,34 @@ const DEVICES = {
   mobile: { label: 'Mobile', w: 390, h: 844 },
 }
 const ORDER = ['desktop', 'tablet', 'mobile']
-const GAP = 64
+const GAP = 80
 const CLUSTER_GAP = 200
 const ROW_GAP = 340
 const GROUP_GAP = 420
-const HEAD_GAP = 640 // room above a group for its name and the frame labels
+const HEAD_GAP = 780 // room above a group for its name and the frame labels
 const LABEL_CAP = 10
 const MAX_ROW = 10000 // for desktop frames alone, wider when more screens are on
 const MAX_FULL = 9000
+const PAGE_ICONS = {
+  index: 'home',
+  'list-collections': 'grid',
+  collection: 'grid',
+  product: 'tag',
+  cart: 'bag',
+  search: 'search',
+  blog: 'article',
+  article: 'article',
+  gift_card: 'tag',
+  404: 'alert',
+  password: 'lock',
+  'customers/login': 'user',
+  'customers/register': 'user',
+  'customers/account': 'user',
+  'customers/activate_account': 'user',
+  'customers/addresses': 'user',
+  'customers/order': 'user',
+  'customers/reset_password': 'user',
+}
 const MIN_K = 0.02
 const MAX_K = 3
 const LOAD_SLOTS = 2
@@ -103,6 +123,11 @@ function setView(v) {
   // so they never grow larger than the gaps reserved for them.
   world.style.setProperty('--ik', Math.min(1 / view.k, LABEL_CAP))
   $('#zoomLabel').textContent = `${Math.round(view.k * 100)}%`
+  let dot = 22 * view.k
+  while (dot < 16) dot *= 2
+  while (dot > 40) dot /= 2
+  viewport.style.backgroundSize = `${dot}px ${dot}px`
+  viewport.style.backgroundPosition = `${view.x}px ${view.y}px`
   save()
   scheduleVisibility()
 }
@@ -130,14 +155,14 @@ function boundsOf(list) {
 }
 
 function fitView(b, maxK = 1) {
-  // Room taken by the docked chrome (see --tb-bar-h, --tb-panel-w and --tb-insp-w in
-  // tokens.css), plus the group name and frame label above the first row.
+  // Room taken by the docked tiles, plus the group name and frame header above the first row.
+  const size = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name))
   const narrow = innerWidth <= 960
-  const bar = $('.bar').offsetHeight
-  const left = state.panel && !narrow ? 256 + 28 : narrow ? 16 : 28
-  const right = editor && editor.inspectorOpen && !narrow ? 336 + 28 : narrow ? 16 : 28
-  const top = bar + 84
-  const bottom = narrow ? bar + 16 : 28
+  const pad = narrow ? 16 : 28
+  const left = pad + (state.panel && !narrow ? size('--tb-panel-w') : 0)
+  const right = pad + (editor && editor.inspectorOpen && !narrow ? size('--tb-insp-w') : 0)
+  const top = size('--tb-bar-h') + 88
+  const bottom = size('--tb-tools-h') + pad
   const availW = Math.max(100, innerWidth - left - right)
   const availH = Math.max(100, innerHeight - top - bottom)
   const k = clamp(Math.min(availW / b.w, availH / b.h), MIN_K, maxK)
@@ -176,6 +201,7 @@ function fitInstances(list) {
 function createInstance(frame, device) {
   const el = document.createElement('section')
   el.className = 'frame is-waiting'
+  el.dataset.group = frame.group
   el.setAttribute('aria-label', `${frame.label}, ${DEVICES[device].label}`)
   el.innerHTML = `
     <header class="frame__bar">
@@ -845,14 +871,14 @@ function renderPanel() {
     panel.appendChild(h('h3', {}, group))
     for (const frame of pageFrames.filter((f) => f.group === group)) {
       const b = button(
-        [h('span', { class: 'panel__label' }, frame.label), h('span', { class: 'path', title: frame.path }, frame.path)],
+        [icon(PAGE_ICONS[frame.template.split('.')[0]] || 'page', 18), h('span', { class: 'panel__label' }, frame.label), h('span', { class: 'path', title: frame.path }, frame.path)],
         () => {
           // On a small screen the list covers the canvas, so step out of the way.
           if (innerWidth <= 960) togglePanel(false)
           fitInstances(ORDER.map((d) => instances.get(keyOf(frame, d))).filter(Boolean))
           markCurrent(frame.id)
         },
-        { cls: 'panel__item', attrs: { 'data-frame': frame.id } },
+        { cls: 'panel__item', attrs: { 'data-frame': frame.id, 'data-group': group } },
       )
       panel.appendChild(b)
     }

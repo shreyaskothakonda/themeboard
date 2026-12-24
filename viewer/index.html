@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="https://ui-sdk.dev/web@0.1.0-beta.25.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@88..100,400..700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..600&display=swap">
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="canvas.css">
 </head>
@@ -19,43 +19,42 @@
   </div>
 
   <header class="bar">
-    <span class="bar__start">
-      <ui-toggle id="panelToggle" default-pressed>
-        <button class="is-icon" data-tip="Page list" data-keys="P" aria-label="Page list" aria-controls="panel"><svg data-icon="panel"></svg></button>
-      </ui-toggle>
-      <span class="brand">themeboard</span>
+    <span class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--tb-red)"/><path d="M8 8h7v16H8zM17.5 8H24v6h-6.5zM17.5 16.5H24V24h-6.5z" fill="#fff"/></svg>
+      <span class="brand__name">themeboard</span>
     </span>
-
-    <ui-toolbar class="toolbar" aria-label="Canvas controls">
-      <ui-toggle-group id="devices" multiple aria-label="Screens" default-value="desktop">
-        <ui-toggle value="desktop"><button data-tip="1440 wide" data-keys="1">Desktop</button></ui-toggle>
-        <ui-toggle value="tablet"><button data-tip="820 wide" data-keys="2">Tablet</button></ui-toggle>
-        <ui-toggle value="mobile"><button data-tip="390 wide" data-keys="3">Mobile</button></ui-toggle>
-      </ui-toggle-group>
-      <ui-toolbar-separator></ui-toolbar-separator>
-      <ui-toolbar-group aria-label="Zoom">
-        <ui-toolbar-button id="zoomOut"><button class="is-icon" data-tip="Zoom out" data-keys="-" aria-label="Zoom out"><svg data-icon="minus"></svg></button></ui-toolbar-button>
-        <ui-toolbar-button id="actual"><button data-tip="Zoom to 100%" data-keys="⇧0"><span class="sr-only">Zoom to 100%, now </span><span id="zoomLabel">100%</span></button></ui-toolbar-button>
-        <ui-toolbar-button id="zoomIn"><button class="is-icon" data-tip="Zoom in" data-keys="+" aria-label="Zoom in"><svg data-icon="plus"></svg></button></ui-toolbar-button>
-        <ui-toolbar-button id="fit"><button data-tip="Fit every page" data-keys="F">Fit</button></ui-toolbar-button>
-      </ui-toolbar-group>
-      <ui-toolbar-separator></ui-toolbar-separator>
-      <ui-toolbar-button id="reload"><button class="is-icon" data-tip="Reload every page" data-keys="R" aria-label="Reload every page"><svg data-icon="reload"></svg></button></ui-toolbar-button>
-    </ui-toolbar>
+    <ui-toggle id="panelToggle" default-pressed>
+      <button class="is-icon" data-tip="Page list" data-keys="P" aria-label="Page list" aria-controls="panel"><svg data-icon="panel" width="20"></svg></button>
+    </ui-toggle>
 
     <span class="bar__end">
       <span id="live" class="live" data-state="connecting" role="status">Connecting</span>
-      <ui-button id="themeBtn" data-edit hidden><button data-tip="Colours, fonts and other theme settings">Theme</button></ui-button>
-      <ui-button id="syncBtn" data-edit hidden><button data-tip="Review and commit changes with git">Sync <span id="syncBadge" class="badge"></span></button></ui-button>
-      <ui-toggle id="editToggle" data-edit hidden><button data-tip="Click a section to edit it" data-keys="E">Edit</button></ui-toggle>
-      <ui-button id="helpBtn"><button class="is-icon" data-tip="Keyboard shortcuts" data-keys="?" aria-label="Keyboard shortcuts"><svg data-icon="help"></svg></button></ui-button>
+      <ui-button id="themeBtn" data-edit hidden><button data-tip="Colours, fonts and other theme settings" aria-label="Theme settings"><svg data-icon="sliders"></svg><span class="btn__label">Theme</span></button></ui-button>
+      <ui-button id="syncBtn" data-edit hidden><button data-tip="Review and commit changes with git" aria-label="Sync with git"><svg data-icon="branch"></svg><span class="btn__label">Sync</span><span id="syncBadge" class="badge"></span></button></ui-button>
+      <ui-button id="helpBtn"><button class="is-icon" data-tip="Keyboard shortcuts" data-keys="?" aria-label="Keyboard shortcuts"><svg data-icon="help" width="18"></svg></button></ui-button>
+      <ui-toggle id="editToggle" data-edit hidden><button data-tip="Click a section to edit it" data-keys="E">Edit<svg data-icon="edit"></svg></button></ui-toggle>
     </span>
   </header>
 
   <nav id="panel" class="panel" aria-label="Pages"></nav>
 
+  <ui-toolbar class="toolbar" aria-label="Canvas controls">
+    <ui-toggle-group id="devices" multiple aria-label="Screens" default-value="desktop">
+      <ui-toggle value="desktop"><button data-tip="1440 wide" data-keys="1"><svg data-icon="desktop"></svg>Desktop</button></ui-toggle>
+      <ui-toggle value="tablet"><button data-tip="820 wide" data-keys="2"><svg data-icon="tablet"></svg>Tablet</button></ui-toggle>
+      <ui-toggle value="mobile"><button data-tip="390 wide" data-keys="3"><svg data-icon="mobile"></svg>Mobile</button></ui-toggle>
+    </ui-toggle-group>
+    <ui-toolbar-group aria-label="Zoom">
+      <ui-toolbar-button id="reload"><button class="is-icon" data-tip="Reload every page" data-keys="R" aria-label="Reload every page"><svg data-icon="reload" width="18"></svg></button></ui-toolbar-button>
+      <ui-toolbar-button id="zoomOut"><button class="is-icon" data-tip="Zoom out" data-keys="-" aria-label="Zoom out"><svg data-icon="minus" width="18"></svg></button></ui-toolbar-button>
+      <ui-toolbar-button id="actual"><button data-tip="Zoom to 100%" data-keys="⇧0"><span class="sr-only">Zoom to 100%, now </span><span id="zoomLabel">100%</span></button></ui-toolbar-button>
+      <ui-toolbar-button id="zoomIn"><button class="is-icon" data-tip="Zoom in" data-keys="+" aria-label="Zoom in"><svg data-icon="plus" width="18"></svg></button></ui-toolbar-button>
+      <ui-toolbar-button id="fit"><button class="is-icon" data-tip="Fit every page" data-keys="F" aria-label="Fit every page"><svg data-icon="fit" width="18"></svg></button></ui-toolbar-button>
+    </ui-toolbar-group>
+  </ui-toolbar>
+
   <ui-tooltip id="tip">
-    <ui-tooltip-content class="tip" side="bottom"><span id="tipText"></span> <kbd id="tipKeys" class="tip__keys"></kbd></ui-tooltip-content>
+    <ui-tooltip-content class="tip" side="top"><span id="tipText"></span> <kbd id="tipKeys" class="tip__keys"></kbd></ui-tooltip-content>
   </ui-tooltip>
 
   <aside id="inspector" class="inspector" hidden aria-label="Inspector"></aside>
